@@ -1,0 +1,9 @@
+{
+  "name": "Control de Tanques",
+  "short_name": "Tanques",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "description": "Control de tanques: stock llenos, retorno vacíos, filtros en dashboard y exportación CSV."
+}

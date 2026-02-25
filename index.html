@@ -1,0 +1,1097 @@
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0b1020"/><title>Control de Tanques</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#0b1020;--muted:#94a3b8;--text:#e5e7eb;--line:rgba(255,255,255,.10)}
+*{box-sizing:border-box}body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+background:radial-gradient(1200px 700px at 20% -10%,#1f2a5a 0,transparent 60%),
+radial-gradient(900px 500px at 90% 0%,#0f4c3a 0,transparent 55%),var(--bg);color:var(--text);
+padding-bottom:env(safe-area-inset-bottom)}
+header{max-width:1200px;margin:0 auto;padding:20px 16px 10px}.title{font-size:22px;font-weight:900}
+.sub{color:var(--muted);margin-top:4px;line-height:1.35;font-size:13px}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 16px 28px;display:grid;gap:12px}
+@media(min-width:980px){.wrap{grid-template-columns:1.25fr .75fr}}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));
+border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+.hr{height:1px;background:var(--line);margin:12px 0}.muted{color:var(--muted)}
+.btn{cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+padding:10px 12px;border-radius:12px;color:var(--text);font-weight:850}
+.btn:hover{background:rgba(255,255,255,.10)}.btn.small{padding:8px 10px;font-size:12.5px}
+.btn.primary{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.35)}
+.btn.primary:hover{background:rgba(34,197,94,.22)}
+.btn.info{background:rgba(96,165,250,.12);border-color:rgba(96,165,250,.30)}
+.btn.info:hover{background:rgba(96,165,250,.18)}.btn.bad{border-color:rgba(239,68,68,.35)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.20);
+border:1px solid rgba(255,255,255,.10);padding:4px 10px;border-radius:999px;font-size:12.5px}
+.badge{display:inline-flex;align-items:center;gap:8px;border-radius:14px;padding:10px 12px;
+border:1px solid rgba(255,255,255,.10);background:rgba(0,0,0,.14);font-size:12.5px;line-height:1.35}
+.badge.info{border-color:rgba(96,165,250,.26);background:rgba(96,165,250,.10);color:#dbeafe}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{cursor:pointer;padding:8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);
+background:rgba(255,255,255,.04);color:var(--muted);font-weight:850;font-size:12.5px;user-select:none}
+.tab.active{background:rgba(147,197,253,.14);color:var(--text);border-color:rgba(147,197,253,.25)}
+.hide{display:none !important}label{font-size:12.5px;color:var(--muted)}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+background:rgba(0,0,0,.18);color:var(--text);outline:none}
+textarea{resize:vertical;min-height:42px}.form{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.full{grid-column:1/-1}table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{text-align:left;padding:10px 10px;font-size:13px;vertical-align:top}
+th{color:var(--muted);font-weight:850;border-bottom:1px solid var(--line)}
+tr.item td{border-bottom:1px solid rgba(255,255,255,.06)}.right{text-align:right}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.hint{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25);border-radius:14px;
+padding:10px 12px;color:#fde68a;font-size:12.5px;line-height:1.35}
+.chartBox{padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(0,0,0,.12)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
+max-width:92vw;z-index:9999;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);
+background:rgba(0,0,0,.60);color:var(--text);font-size:13px;box-shadow:0 16px 40px rgba(0,0,0,.35);display:none}
+.modalBack{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9998}
+.modal{width:min(560px,92vw);background:rgba(10,15,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px}
+video{width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.10);background:#000}
+.chk{display:flex;gap:8px;align-items:center}
+.chk input{width:18px;height:18px}
+</style></head><body>
+<header><div class="row between"><div>
+<div class="title">Control de Tanques (Proveedor · Técnicos)</div>
+<div class="sub">Stock = tanques <b>llenos</b> ingresados del proveedor · Retorno consumidos = tanques <b>vacíos</b> devueltos por técnicos.</div>
+</div><div class="row">
+<button class="btn small" onclick="exportMovsCSV(false)">Exportar TODO (CSV)</button>
+<button class="btn small" onclick="backup()">Backup JSON</button>
+<label class="btn small" style="cursor:pointer;">Importar<input type="file" accept="application/json" style="display:none" onchange="importFile(event)"></label>
+</div></div></header>
+
+<div class="wrap">
+<main class="card">
+<div class="row between">
+<div class="tabs">
+<div class="tab active" id="tabDash" onclick="showView('dash')">Dashboard</div>
+<div class="tab" id="tabInProv" onclick="showView('inprov')">Ingreso (Proveedor)</div>
+<div class="tab" id="tabOutProv" onclick="showView('outprov')">Egreso (Proveedor)</div>
+<div class="tab" id="tabTec" onclick="showView('tec')">Técnicos</div>
+<div class="tab" id="tabTan" onclick="showView('tan')">Tanques</div>
+<div class="tab" id="tabCfg" onclick="showView('cfg')">Config</div>
+</div>
+<div class="row">
+<button class="btn small info" onclick="openScanInto(event, activeScanTarget())">Escanear QR</button>
+</div>
+</div>
+<div class="hr"></div>
+
+<section id="viewDash">
+<div class="row between"><b>Resumen</b>
+<span class="pill">Stock llenos: <span id="kFull" class="mono">0</span> · En uso: <span id="kUse" class="mono">0</span> · Vacíos: <span id="kEmpty" class="mono">0</span></span></div>
+
+<div class="row" style="margin-top:10px;gap:10px;">
+<div class="badge info">O₂ en stock: <b id="kO2Full" class="mono">0</b></div>
+<div class="badge info">C₂H₂ en stock: <b id="kAcFull" class="mono">0</b></div>
+<div class="badge info">Ar en stock: <b id="kArFull" class="mono">0</b></div>
+</div>
+
+<div class="hr"></div>
+<div class="row" style="gap:12px;align-items:stretch;">
+<div class="chartBox" style="flex:1;min-width:260px;">
+  <div class="row between"><b>Tanques en uso por área</b><span class="muted" style="font-size:12px;">(actual)</span></div>
+  <div id="chartAreas" style="margin-top:10px;"></div>
+</div>
+<div class="chartBox" style="flex:1;min-width:260px;">
+  <div class="row between"><b>Vacíos por gas</b><span class="muted" style="font-size:12px;">(retorno consumidos)</span></div>
+  <div id="chartEmptyGas" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<div class="hr"></div>
+<div class="row between"><b>Resumen de vacíos por capacidad</b><span class="pill">O₂ m³ / C₂H₂+Ar kg</span></div>
+<div id="emptyByCap" style="margin-top:10px;"></div>
+
+<div class="hr"></div>
+<div class="row between"><b>Últimos movimientos</b><span class="pill">Registros: <span id="kMov" class="mono">0</span></span></div>
+
+<div class="hr"></div>
+<div class="row between"><b>Filtros de movimientos</b>
+  <div class="row">
+    <button class="btn small" onclick="resetDashFilters()">Limpiar</button>
+    <button class="btn small info" onclick="exportMovsCSV(true)">Exportar filtrado (CSV)</button>
+  </div>
+</div>
+<div class="form" style="margin-top:10px;">
+  <div><label>Tipo</label>
+    <select id="dashType" onchange="renderAll()">
+      <option value="all">Todos</option>
+      <option value="prov_ingreso">Ingreso proveedor</option>
+      <option value="prov_egreso">Egreso proveedor</option>
+      <option value="tec_entrega">Entrega a técnico</option>
+      <option value="tec_retorno_vacio">Retorno técnico (vacío)</option>
+    </select>
+  </div>
+  <div><label>Gas</label>
+    <select id="dashGas" onchange="renderAll()">
+      <option value="all">Todos</option>
+      <option>Oxígeno</option><option>Acetileno</option><option>Argón</option>
+    </select>
+  </div>
+  <div><label>Capacidad (contiene)</label><input id="dashCap" placeholder="Ej: 10 m³, 15 kg" oninput="renderAll()"></div>
+  <div><label>Campana</label>
+    <select id="dashCamp" onchange="renderAll()">
+      <option value="all">Todas</option>
+      <option value="yes">Con campana</option>
+      <option value="no">Sin campana</option>
+    </select>
+  </div>
+  <div><label>Desde</label><input id="dashFrom" type="date" onchange="renderAll()"></div>
+  <div><label>Hasta</label><input id="dashTo" type="date" onchange="renderAll()"></div>
+  <div class="full"><label>Buscar (ID, guía, área, técnico, observación)</label><input id="dashQ" placeholder="Ej: O2-000123, guía 456, mecánica..." oninput="renderAll()"></div>
+</div>
+<div class="row between" style="margin-top:10px;">
+  <span class="pill">Coincidencias: <span id="dashHits" class="mono">0</span></span>
+  <span class="muted" style="font-size:12.5px;">Recomendación: filtra por “Tipo” + “Fecha” para auditorías.</span>
+</div>
+
+<div style="overflow:auto;margin-top:10px;"><table><thead><tr>
+<th style="width:150px;">Fecha</th><th style="width:150px;">Tipo</th><th>Tanque</th><th style="width:120px;">Cap.</th><th style="width:150px;">Guía</th><th style="width:180px;">Detalle</th><th style="width:160px;">Campana</th><th style="width:140px;">Acciones</th>
+</tr></thead><tbody id="rowsMovMini"></tbody></table></div>
+</section>
+
+<section id="viewInProv" class="hide">
+<div class="hint"><b>Ingreso (Proveedor)</b>: el proveedor entrega tanques <b>llenos</b> → pasan a <b>Stock</b>.</div>
+<div class="hr"></div>
+<div class="row between"><b>Ingreso de tanque lleno</b><span class="pill">Stock</span></div>
+<div class="form" style="margin-top:10px;">
+<div class="full"><label>ID (QR/Serie)</label><div class="row">
+<input id="inId" placeholder="Escanea o escribe" style="flex:1;">
+<button class="btn small info" onclick="openScanInto(event,'inId')">Escanear</button>
+<button class="btn small" onclick="pasteInto('inId')">Pegar</button>
+<button class="btn small" onclick="pickTankFor('inId','any')">Elegir</button>
+<button class="btn small" id="btnInProvEditId" onclick="toggleEditInProvId()" style="display:none;">Editar ID</button>
+</div></div>
+<div><label>Gas</label>
+<select id="inGas" onchange="syncCapUnit('inGas','inCapUnitPill','inCapVal')">
+<option>Oxígeno</option><option>Acetileno</option><option>Argón</option>
+</select></div>
+<div><label>Capacidad <span class="pill" id="inCapUnitPill">m³</span></label>
+<input id="inCapVal" type="number" inputmode="decimal" placeholder="Ej: 10"></div>
+<div class="full chk"><input type="checkbox" id="inCamp" checked><label for="inCamp">Se recibe <b>con campana</b></label></div>
+<div class="full"><label>Observación</label><input id="inNote" placeholder="Proveedor, novedades (opcional)"></div>
+<div class="full"><label>Guía / Documento</label><input id="inGuia" placeholder="N° guía, factura, remisión (opcional)"></div>
+<div class="full row">
+  <button class="btn primary" id="btnInProvSave" onclick="provIngreso()">Guardar ingreso</button>
+  <button class="btn" id="btnInProvCancel" onclick="cancelEditProvIngreso()" style="display:none;">Cancelar edición</button>
+</div>
+</div>
+<div class="hr"></div>
+<div class="row between"><b>Ingresos recientes (Proveedor)</b><span class="pill">Editar / Eliminar</span></div>
+<div class="tableWrap" style="margin-top:10px; max-height:340px; overflow:auto;">
+<table><thead><tr>
+<th style="width:160px;">Fecha</th><th>Tanque</th><th style="width:140px;">Gas</th><th style="width:110px;">Cap.</th><th style="width:140px;">Guía</th><th style="width:140px;">Acciones</th>
+</tr></thead><tbody id="rowsInProv"></tbody></table>
+</div>
+</section>
+
+<section id="viewOutProv" class="hide">
+<div class="hint"><b>Egreso (Proveedor)</b>: tú entregas tanques <b>vacíos</b> al proveedor (la campana puede haberse perdido).</div>
+<div class="hr"></div>
+<div class="row between"><b>Entrega de tanque vacío al proveedor</b><span class="pill">Sale de “Vacíos”</span></div>
+<div class="form" style="margin-top:10px;">
+<div class="full"><label>ID (QR/Serie)</label><div class="row">
+<input id="outId" placeholder="Escanea o elige (de vacíos)" style="flex:1;">
+<button class="btn small info" onclick="openScanInto(event,'outId')">Escanear</button>
+<button class="btn small" onclick="pasteInto('outId')">Pegar</button>
+<button class="btn small" onclick="pickTankFor('outId','empty')">Elegir vacío</button>
+</div></div>
+<div class="full chk"><input type="checkbox" id="outCamp"><label for="outCamp">Se entrega <b>con campana</b></label></div>
+<div class="full"><label>Observación</label><input id="outNote" placeholder="Novedad (opcional)"></div>
+<div class="full"><label>Guía / Documento</label><input id="outGuia" placeholder="N° guía, remisión (opcional)"></div>
+<div class="full row"><button class="btn primary" onclick="provEgreso()">Guardar egreso</button></div>
+</div>
+</section>
+
+<section id="viewTec" class="hide">
+<div class="hint"><b>Técnicos</b>: Entrega desde <b>Stock (llenos)</b>. Retorno del técnico va a <b>Retorno consumidos (vacíos)</b>.</div>
+<div class="hr"></div>
+<div class="row between"><b>1) Entrega a técnico (sale de Stock)</b><span class="pill">Lleno → En uso</span></div>
+<div class="form" style="margin-top:10px;">
+<div class="full"><label>ID (QR/Serie)</label><div class="row">
+<input id="tecOutId" placeholder="Escanea o elige (de stock)" style="flex:1;">
+<button class="btn small info" onclick="openScanInto(event,'tecOutId')">Escanear</button>
+<button class="btn small" onclick="pasteInto('tecOutId')">Pegar</button>
+<button class="btn small" onclick="pickTankFor('tecOutId','full')">Elegir stock</button>
+</div></div>
+<div><label>Área</label><select id="tecArea"></select></div>
+<div><label>Recibe (técnico)</label><input id="tecRecv" placeholder="Nombre del técnico"></div>
+<div><label>Solicita</label><input id="tecReq" placeholder="Nombre de quien solicita (opcional)"></div>
+<div class="full chk"><input type="checkbox" id="tecOutCamp"><label for="tecOutCamp">Se entrega <b>con campana</b></label></div>
+<div class="full"><label>Observación</label><textarea id="tecNote" placeholder="Trabajo, OT, etc (opcional)"></textarea></div>
+<div class="full"><label>Guía / OT / Documento</label><input id="tecGuia" placeholder="OT, guía interna, etc (opcional)"></div>
+<div class="full row"><button class="btn primary" onclick="tecEntrega()">Guardar entrega</button></div>
+</div>
+
+<div class="hr"></div>
+<div class="row between"><b>2) Retorno del técnico (tanque vacío)</b><span class="pill">En uso → Vacíos</span></div>
+<div class="form" style="margin-top:10px;">
+<div class="full"><label>ID (QR/Serie)</label><div class="row">
+<input id="tecInId" placeholder="Escanea o elige (en uso)" style="flex:1;">
+<button class="btn small info" onclick="openScanInto(event,'tecInId')">Escanear</button>
+<button class="btn small" onclick="pasteInto('tecInId')">Pegar</button>
+<button class="btn small" onclick="pickTankFor('tecInId','inuse')">Elegir en uso</button>
+</div></div>
+<div class="full chk"><input type="checkbox" id="tecInCamp"><label for="tecInCamp">El técnico devuelve <b>con campana</b></label></div>
+<div class="full"><label>Observación</label><input id="tecInNote" placeholder="Novedad (opcional)"></div>
+<div class="full"><label>Guía / OT / Documento</label><input id="tecInGuia" placeholder="OT, documento (opcional)"></div>
+<div class="full row"><button class="btn primary" onclick="tecRetornoVacio()">Guardar retorno</button></div>
+</div>
+</section>
+
+<section id="viewTan" class="hide">
+<div class="row between"><b>Registro de tanques</b><span class="pill">Total: <span id="kTan" class="mono">0</span></span></div>
+<div class="hr"></div>
+<div class="row between"><b>Listado</b><div class="row">
+<select id="tanFilter" onchange="renderAll()">
+  <option value="all">Todos</option>
+  <option value="full">Stock (llenos)</option>
+  <option value="inuse">En uso</option>
+  <option value="empty">Vacíos (retorno)</option>
+  <option value="out">Entregados al proveedor</option>
+</select>
+<input id="tanQ" placeholder="Buscar..." oninput="renderAll()" style="max-width:260px;">
+</div></div>
+
+<div style="overflow:auto;margin-top:10px;"><table><thead><tr>
+<th style="width:200px;">ID</th><th style="width:130px;">Gas</th><th style="width:130px;">Cap.</th><th style="width:110px;">Campana</th>
+<th style="width:170px;">Estado</th><th style="width:170px;">Área / Técnico</th><th class="right" style="width:230px;">Acción</th>
+</tr></thead><tbody id="rowsTan"></tbody></table></div>
+</section>
+
+<section id="viewCfg" class="hide">
+<div class="hint">Configura <b>Áreas</b>. Si eliminas un área en uso, pasa a <b>Otro</b>.</div>
+<div class="hr"></div>
+<div class="row between"><b>Áreas</b><span class="pill">Para entrega a técnicos</span></div>
+<div class="form" style="margin-top:10px;"><div class="full"><label>Nueva área</label><div class="row">
+<input id="newArea" placeholder="Ej: Mecánica, Desarrollo..." style="flex:1;"><button class="btn small primary" onclick="addArea()">Agregar</button>
+</div></div></div>
+<div class="hr"></div><div id="areasList"></div>
+<div class="hr"></div><div class="row"><button class="btn bad" onclick="confirmClearAll()">Borrar TODO</button></div>
+</section>
+
+</main>
+
+<aside class="card">
+<div class="row between"><b>Stock (llenos)</b><span class="pill">Actual</span></div><div class="hr"></div><div id="stockQuick"></div>
+<div class="hr"></div><div class="row between"><b>Vacíos (retorno)</b><span class="pill">Actual</span></div><div class="hr"></div><div id="emptyQuick"></div>
+<div class="hr"></div><div class="badge info" id="statusBadge">Estado: listo</div>
+<div class="hr"></div>
+<div class="muted" style="font-size:12.5px;line-height:1.4;">
+<span id="scanCompat" class="pill">Scanner: ...</span>
+<div class="muted" style="margin-top:8px;"><b>iPhone:</b> si BarcodeDetector no existe, usa ZXing. Requiere internet la primera vez.</div>
+</div>
+</aside>
+</div>
+
+<div class="modalBack" id="modalBack"><div class="modal" onclick="event.stopPropagation()">
+<div class="row between"><b>Escanear QR</b><button class="btn small" onclick="closeScan()">Cerrar</button></div>
+<div class="muted" style="font-size:12.5px;margin-top:6px;">Pulsa <b>Iniciar</b> para abrir la cámara. Usa <b>Limpiar</b> para escanear el siguiente.</div>
+<div class="hr"></div><video id="video" autoplay playsinline></video>
+<div class="row" style="margin-top:10px;">
+<button class="btn small info" onclick="startScan()">Iniciar</button>
+<button class="btn small" onclick="stopScan(true)">Detener</button>
+<button class="btn small" onclick="clearScanTarget()">Limpiar</button>
+<span class="pill">Resultado: <span id="scanOut" class="mono">—</span></span>
+</div></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_TANKS="tanques_app_v5_tanks", STORE_MOVS="tanques_app_v5_movs", STORE_CFG="tanques_app_v5_cfg";
+const DEFAULT_AREAS=["Mecánica","Desarrollo","Producción","Soldadura","Bodega","Otro"];
+
+function loadJSON(k,f){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(f))}catch{return f}}
+function saveJSON(k,v){localStorage.setItem(k,JSON.stringify(v))}
+let tanks=loadJSON(STORE_TANKS,[]), movs=loadJSON(STORE_MOVS,[]), cfg=loadJSON(STORE_CFG,{areas:DEFAULT_AREAS});
+
+function ensureCfg(){
+  if(!cfg||!Array.isArray(cfg.areas)||!cfg.areas.length) cfg={areas:[...DEFAULT_AREAS]};
+  cfg.areas=Array.from(new Set(cfg.areas.map(a=>String(a).trim()).filter(Boolean)));
+  if(!cfg.areas.includes("Otro")) cfg.areas.push("Otro");
+  saveJSON(STORE_CFG,cfg);
+}
+ensureCfg();
+
+function toast(m){const el=document.getElementById("toast");el.textContent=m;el.style.display="block";clearTimeout(window.__t);window.__t=setTimeout(()=>el.style.display="none",2800)}
+const pad2=x=>String(x).padStart(2,"0");
+function fmtDT(ts){const d=new Date(ts);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes())}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function uid(){return "m_"+Math.random().toString(16).slice(2)+"_"+Date.now().toString(16)}
+const norm=s=>(s||"").toString().trim();
+
+function showView(name){
+  const map={dash:["viewDash","tabDash"],inprov:["viewInProv","tabInProv"],outprov:["viewOutProv","tabOutProv"],tec:["viewTec","tabTec"],tan:["viewTan","tabTan"],cfg:["viewCfg","tabCfg"]};
+  for(const k in map){document.getElementById(map[k][0]).classList.toggle("hide",k!==name);document.getElementById(map[k][1]).classList.toggle("active",k===name);}
+  renderAll();
+}
+function activeScanTarget(){
+  if(!document.getElementById("viewInProv").classList.contains("hide")) return "inId";
+  if(!document.getElementById("viewOutProv").classList.contains("hide")) return "outId";
+  if(!document.getElementById("viewTec").classList.contains("hide")) return "tecOutId";
+  return "tecOutId";
+}
+async function pasteInto(id){
+  try{const t=await navigator.clipboard.readText(); if(t) document.getElementById(id).value=t.trim(); else toast("Portapapeles vacío.");}
+  catch{alert("No se pudo leer portapapeles. En iPhone: mantén presionado y pega.");}
+}
+
+function capUnitForGas(g){ return g==="Oxígeno" ? "m³" : "kg"; }
+function syncCapUnit(gasSelId, pillId, inputId){
+  const g=document.getElementById(gasSelId).value;
+  const unit=capUnitForGas(g);
+  document.getElementById(pillId).textContent=unit;
+  document.getElementById(inputId).placeholder=(g==="Oxígeno")?"Ej: 10":"Ej: 15";
+}
+function tankStateLabel(s){
+  if(s==="full") return "Stock (lleno)";
+  if(s==="inuse") return "En uso";
+  if(s==="empty") return "Vacío (retorno)";
+  if(s==="out") return "Entregado proveedor";
+  return s||"—";
+}
+
+function fillAreaSelects(){
+  const sel=document.getElementById("tecArea");
+  sel.innerHTML=cfg.areas.map(a=>`<option>${esc(a)}</option>`).join("");
+}
+function addArea(){
+  const a=norm(document.getElementById("newArea").value);
+  if(!a) return;
+  if(cfg.areas.includes(a)){toast("Ya existe.");return;}
+  cfg.areas.push(a); ensureCfg();
+  document.getElementById("newArea").value="";
+  toast("Área agregada ✅"); renderAll();
+}
+function renameArea(i){
+  const old=cfg.areas[i];
+  const nn=prompt("Nuevo nombre:", old);
+  if(nn==null) return;
+  const n=norm(nn); if(!n) return;
+  if(cfg.areas.includes(n)){alert("Ya existe.");return;}
+  cfg.areas[i]=n; ensureCfg();
+  for(const t of tanks){ if(t.area===old) t.area=n; }
+  saveJSON(STORE_TANKS,tanks);
+  toast("Área renombrada ✅"); renderAll();
+}
+function deleteArea(i){
+  const name=cfg.areas[i];
+  if(name==="Otro"){alert("No se puede eliminar 'Otro'.");return;}
+  if(!confirm("¿Eliminar área '"+name+"'?")) return;
+  for(const t of tanks){ if(t.area===name) t.area="Otro"; }
+  cfg.areas.splice(i,1); ensureCfg();
+  saveJSON(STORE_TANKS,tanks);
+  toast("Área eliminada ✅"); renderAll();
+}
+function renderAreas(){
+  const box=document.getElementById("areasList"); if(!box) return;
+  const list=cfg.areas.map((a,idx)=>({a,idx})).sort((x,y)=>x.a.localeCompare(y.a));
+  box.innerHTML=list.map(o=>`
+    <div class="row between" style="padding:10px 12px;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:rgba(0,0,0,.12);margin:10px 0;">
+      <div><b>${esc(o.a)}</b></div>
+      <div class="row">
+        <button class="btn small" onclick="renameArea(${o.idx})">Renombrar</button>
+        <button class="btn small bad" onclick="deleteArea(${o.idx})">Eliminar</button>
+      </div>
+    </div>`).join("");
+}
+
+function findTank(id){
+  id=norm(id);
+  return tanks.find(t=>t.id===id || (t.serie && t.serie===id));
+}
+function ensureTankMeta(t, gas, capVal){
+  if(gas) t.gas=gas;
+  if(capVal!=="" && capVal!=null){
+    const unit=capUnitForGas(t.gas||gas||"Oxígeno");
+    t.cap=(capVal? (String(capVal)+" "+unit):"");
+    t.capUnit=unit;
+  }else{
+    if(!t.capUnit) t.capUnit=capUnitForGas(t.gas||"Oxígeno");
+  }
+}
+
+let editingProvIngresoMid=null;
+let editingProvIngresoOriginalTankId=null;
+let editingProvIngresoAllowId=false;
+
+function toggleEditInProvId(){
+  if(!editingProvIngresoMid){ return; }
+  if(!editingProvIngresoAllowId){
+    alert("No se puede cambiar el ID porque este tanque ya tiene otros movimientos.\nRegla: solo se permite cambiar el ID si este ingreso es el único movimiento del tanque.");
+    return;
+  }
+  const inId=document.getElementById("inId");
+  inId.disabled = !inId.disabled;
+  const btn=document.getElementById("btnInProvEditId");
+  btn.textContent = inId.disabled ? "Editar ID" : "Bloquear ID";
+  if(!inId.disabled){ inId.focus(); inId.select(); }
+}
+
+
+function startEditProvIngreso(mid){
+  const m=movs.find(x=>x.mid===mid);
+  if(!m || m.type!=="prov_ingreso"){return;}
+  editingProvIngresoMid=mid;
+  editingProvIngresoOriginalTankId=m.tankId||"";
+  // Solo permitir cambiar ID si este ingreso es el ÚNICO movimiento de ese tanque
+  editingProvIngresoAllowId = movs.filter(x=>x.tankId===editingProvIngresoOriginalTankId).length===1;
+
+  showView("inprov");
+  // Cargar datos al formulario
+  const inId=document.getElementById("inId");
+  inId.value=editingProvIngresoOriginalTankId||"";
+  inId.disabled=true;
+
+  const btnEditId=document.getElementById("btnInProvEditId");
+  btnEditId.style.display = editingProvIngresoAllowId ? "inline-block" : "none";
+  btnEditId.textContent="Editar ID";
+
+  document.getElementById("inGas").value=m.gas||"Oxígeno";
+  // Extraer solo el valor numérico si viene con unidad
+  const capRaw=(m.cap||"").trim();
+  const capVal=(capRaw? capRaw.split(/\s+/)[0] : "");
+  document.getElementById("inCapVal").value=capVal;
+
+  document.getElementById("inCamp").checked=!!m.campana;
+  document.getElementById("inNote").value=m.note||"";
+  document.getElementById("inGuia").value=m.guia||"";
+
+  document.getElementById("btnInProvSave").textContent="Actualizar ingreso";
+  document.getElementById("btnInProvCancel").style.display="inline-block";
+}
+
+function cancelEditProvIngreso(){
+  editingProvIngresoMid=null;
+  editingProvIngresoOriginalTankId=null;
+  editingProvIngresoAllowId=false;
+  const inId=document.getElementById("inId");
+  inId.disabled=false;
+  const btnEditId=document.getElementById("btnInProvEditId");
+  if(btnEditId){ btnEditId.style.display="none"; btnEditId.textContent="Editar ID"; }
+  document.getElementById("btnInProvSave").textContent="Guardar ingreso";
+  document.getElementById("btnInProvCancel").style.display="none";
+  // No borramos todo por si el usuario quiere ajustar, pero sí liberamos el ID
+}
+
+function applyTankStateFromLatest(t){
+  const latest = movs
+    .filter(m=>m.tankId===t.id)
+    .slice()
+    .sort((a,b)=>b.ts-a.ts)[0];
+
+  if(!latest){ return false; }
+
+  t.gas = latest.gas || t.gas;
+  if(latest.cap!=null && latest.cap!==""){ t.cap=latest.cap; }
+  t.campanaPresent = !!latest.campana;
+
+  if(latest.type==="prov_ingreso"){
+    t.state="full"; t.area=""; t.tech="";
+  }else if(latest.type==="tec_entrega"){
+    t.state="inuse"; t.area=latest.to||""; t.tech=latest.recvBy||"";
+  }else if(latest.type==="tec_retorno_vacio"){
+    t.state="empty"; t.area=""; t.tech="";
+  }else if(latest.type==="prov_egreso"){
+    t.state="out"; t.area=""; t.tech="";
+  }
+  t.updatedAt=Date.now();
+  return true;
+}
+
+function deleteProvIngreso(mid){
+  const m=movs.find(x=>x.mid===mid);
+  if(!m || m.type!=="prov_ingreso"){return;}
+
+  // Solo permitir eliminar si ES el último movimiento de ese tanque
+  const latestForTank = movs
+    .filter(x=>x.tankId===m.tankId)
+    .slice()
+    .sort((a,b)=>b.ts-a.ts)[0];
+
+  if(!latestForTank || latestForTank.mid!==mid){
+    alert("No se puede eliminar: este ingreso no es el último movimiento del tanque.\nPrimero elimina/corrige los movimientos más recientes de ese tanque.");
+    return;
+  }
+
+  if(!confirm("¿Eliminar este ingreso? Esto puede afectar el estado del tanque.")) return;
+
+  movs = movs.filter(x=>x.mid!==mid);
+
+  const t=findTank(m.tankId);
+  if(t){
+    // Si ya no hay movimientos, eliminar tanque; si no, reconstruir estado por el último mov.
+    const hasAny = movs.some(x=>x.tankId===t.id);
+    if(!hasAny){
+      tanks = tanks.filter(x=>x.id!==t.id);
+    }else{
+      applyTankStateFromLatest(t);
+    }
+  }
+
+  saveJSON(STORE_TANKS,tanks); saveJSON(STORE_MOVS,movs);
+  cancelEditProvIngreso();
+  toast("Ingreso eliminado ✅");
+  renderAll();
+}
+
+function provIngreso(){
+  const id=norm(document.getElementById("inId").value);
+  if(!id){alert("Ingresa o escanea el ID.");return;}
+  const gas=document.getElementById("inGas").value;
+  const capVal=norm(document.getElementById("inCapVal").value);
+  const camp=document.getElementById("inCamp").checked;
+  const note=norm(document.getElementById("inNote").value);
+  const guia=norm(document.getElementById("inGuia").value);
+
+  // EDICIÓN de un ingreso existente
+  if(editingProvIngresoMid){
+    const m=movs.find(x=>x.mid===editingProvIngresoMid);
+    if(!m){ cancelEditProvIngreso(); alert("No se encontró el registro a editar."); return; }
+
+    const newId=id;
+    const oldId=m.tankId;
+
+    // Permitir cambiar ID SOLO si es el único movimiento del tanque (regla de seguridad)
+    if(newId && oldId && newId!==oldId){
+      if(!editingProvIngresoAllowId){
+        alert("No se puede cambiar el ID porque este tanque ya tiene otros movimientos.\nPrimero elimina/corrige los movimientos más recientes.");
+        return;
+      }
+      // Evitar colisiones
+      const existsTank = tanks.some(x=>x.id===newId || (x.serie && x.serie===newId));
+      const existsMov = movs.some(x=>x.tankId===newId);
+      if(existsTank || existsMov){
+        alert("No se puede cambiar el ID: ya existe un tanque o movimientos con ese ID.");
+        return;
+      }
+
+      // Renombrar tanque (si existe) y el movimiento
+      const tOld=findTank(oldId);
+      if(tOld){ tOld.id=newId; }
+      movs.forEach(x=>{ if(x.tankId===oldId){ x.tankId=newId; } });
+      m.tankId=newId;
+    }
+
+    let t=findTank(m.tankId);
+    if(!t){
+      const unit=capUnitForGas(gas);
+      t={id:m.tankId,serie:"",gas,cap:capVal?(capVal+" "+unit):"",capUnit:unit,campanaPresent:camp,state:"full",area:"",tech:"",updatedAt:Date.now(),createdAt:Date.now()};
+      tanks.unshift(t);
+    }else{
+      ensureTankMeta(t, gas, capVal);
+      t.state="full"; t.area=""; t.tech="";
+      t.campanaPresent=camp;
+      t.updatedAt=Date.now();
+    }
+
+    // Actualizar snapshot del movimiento (sin cambiar su fecha original)
+    m.gas=t.gas;
+    m.cap=t.cap||"";
+    m.guia=guia;
+    m.note=note;
+    m.campana=camp;
+    m.detail="Ingreso proveedor → Stock (lleno)";
+    m.from="Proveedor";
+    m.to="Stock";
+    m.editedAt=Date.now();
+
+    saveJSON(STORE_TANKS,tanks); saveJSON(STORE_MOVS,movs);
+    toast("Ingreso actualizado ✅");
+    cancelEditProvIngreso();
+    renderAll();
+    return;
+  }
+
+  // NUEVO ingreso
+  let t=findTank(id);
+  if(!t){
+    const unit=capUnitForGas(gas);
+    t={id,serie:"",gas,cap:capVal?(capVal+" "+unit):"",capUnit:unit,campanaPresent:camp,state:"full",area:"",tech:"",updatedAt:Date.now(),createdAt:Date.now()};
+    tanks.unshift(t);
+  }else{
+    ensureTankMeta(t, gas, capVal);
+    t.state="full"; t.area=""; t.tech="";
+    t.campanaPresent=camp;
+    t.updatedAt=Date.now();
+  }
+  movs.unshift({mid:uid(),ts:Date.now(),type:"prov_ingreso",tankId:t.id,gas:t.gas,cap:t.cap||"",guia,detail:"Ingreso proveedor → Stock (lleno)",campana:camp,from:"Proveedor",to:"Stock",note});
+  saveJSON(STORE_TANKS,tanks); saveJSON(STORE_MOVS,movs);
+  document.getElementById("inId").value=""; document.getElementById("inCapVal").value=""; document.getElementById("inNote").value=""; document.getElementById("inGuia").value="";
+  toast("Ingreso guardado ✅"); renderAll();
+}
+
+
+function provEgreso(){
+  const id=norm(document.getElementById("outId").value);
+  if(!id){alert("Ingresa o escanea el ID.");return;}
+  const t=findTank(id);
+  if(!t){alert("No existe ese tanque.");return;}
+  if(t.state!=="empty"){alert("Este egreso es para tanques VACÍOS. Estado: "+tankStateLabel(t.state));return;}
+  const camp=document.getElementById("outCamp").checked;
+  const note=norm(document.getElementById("outNote").value);
+  const guia=norm(document.getElementById("outGuia").value);
+
+  t.state="out";
+  t.campanaPresent=camp;
+  t.updatedAt=Date.now();
+  movs.unshift({mid:uid(),ts:Date.now(),type:"prov_egreso",tankId:t.id,gas:t.gas,cap:t.cap||"",guia,detail:"Vacío → Entregado a proveedor",campana:camp,from:"Vacíos",to:"Proveedor",note});
+  saveJSON(STORE_TANKS,tanks); saveJSON(STORE_MOVS,movs);
+  document.getElementById("outId").value=""; document.getElementById("outNote").value=""; document.getElementById("outGuia").value="";
+  toast("Egreso guardado ✅"); renderAll();
+}
+
+function tecEntrega(){
+  const id=norm(document.getElementById("tecOutId").value);
+  if(!id){alert("Ingresa o escanea el ID.");return;}
+  const t=findTank(id);
+  if(!t){alert("No existe ese tanque. Primero ingrésalo desde Proveedor.");return;}
+  if(t.state!=="full"){alert("Solo se puede entregar a técnico desde STOCK (lleno). Estado: "+tankStateLabel(t.state));return;}
+  const area=document.getElementById("tecArea").value;
+  const recv=norm(document.getElementById("tecRecv").value);
+  if(!recv){alert("Escribe quién recibe (técnico).");return;}
+  const req=norm(document.getElementById("tecReq").value);
+  const camp=document.getElementById("tecOutCamp").checked;
+  const note=norm(document.getElementById("tecNote").value);
+  const guia=norm(document.getElementById("tecGuia").value);
+
+  t.state="inuse"; t.area=area; t.tech=recv; t.campanaPresent=camp; t.updatedAt=Date.now();
+  movs.unshift({mid:uid(),ts:Date.now(),type:"tec_entrega",tankId:t.id,gas:t.gas,cap:t.cap||"",guia,detail:`Entrega a técnico (${area})`,campana:camp,from:"Stock",to:area,recvBy:recv,reqBy:req,note});
+  saveJSON(STORE_TANKS,tanks); saveJSON(STORE_MOVS,movs);
+  document.getElementById("tecOutId").value=""; document.getElementById("tecRecv").value=""; document.getElementById("tecReq").value=""; document.getElementById("tecNote").value=""; document.getElementById("tecGuia").value="";
+  toast("Entrega guardada ✅"); renderAll();
+}
+
+function tecRetornoVacio(){
+  const id=norm(document.getElementById("tecInId").value);
+  if(!id){alert("Ingresa o escanea el ID.");return;}
+  const t=findTank(id);
+  if(!t){alert("No existe ese tanque.");return;}
+  if(t.state!=="inuse"){alert("El retorno vacío aplica para tanques EN USO. Estado: "+tankStateLabel(t.state));return;}
+  const camp=document.getElementById("tecInCamp").checked;
+  const note=norm(document.getElementById("tecInNote").value);
+  const guia=norm(document.getElementById("tecInGuia").value);
+
+  const prevArea=t.area||"—";
+  t.state="empty"; t.area=""; t.tech=""; t.campanaPresent=camp; t.updatedAt=Date.now();
+  movs.unshift({mid:uid(),ts:Date.now(),type:"tec_retorno_vacio",tankId:t.id,gas:t.gas,cap:t.cap||"",guia,detail:`Retorno vacío (desde ${prevArea})`,campana:camp,from:prevArea,to:"Vacíos",note});
+  saveJSON(STORE_TANKS,tanks); saveJSON(STORE_MOVS,movs);
+  document.getElementById("tecInId").value=""; document.getElementById("tecInNote").value=""; document.getElementById("tecInGuia").value="";
+  toast("Retorno guardado ✅"); renderAll();
+}
+
+/* Picker */
+function pickTankFor(targetId, mode){
+  let list=tanks.slice();
+  if(mode==="full") list=list.filter(t=>t.state==="full");
+  if(mode==="inuse") list=list.filter(t=>t.state==="inuse");
+  if(mode==="empty") list=list.filter(t=>t.state==="empty");
+  list.sort((a,b)=>a.id.localeCompare(b.id));
+  list=list.slice(0,80);
+  if(!list.length){alert("No hay tanques para elegir.");return;}
+  const lines=list.map((t,i)=>`${i+1}) ${t.id} · ${t.gas} · ${tankStateLabel(t.state)} · ${t.cap||"—"}`).join("\n");
+  const ans=prompt("Elige un número:\n"+lines);
+  const n=Number(ans);
+  if(!isFinite(n)||n<1||n>list.length) return;
+  document.getElementById(targetId).value=list[n-1].id;
+}
+
+/* Charts (simple SVG) */
+function svgBarChart(data){
+  const w=560,h=220,p=28,max=Math.max(1,...data.map(d=>d.value)),bw=(w-p*2)/Math.max(1,data.length);
+  const grid=[.25,.5,.75,1].map(fr=>{const y=h-p-(h-p*2)*fr;return `<line x1="${p}" y1="${y}" x2="${w-p}" y2="${y}" stroke="rgba(255,255,255,.06)"/>`;}).join("");
+  const bars=data.map((d,i)=>{const x=p+i*bw+6, ww=Math.max(8,bw-12), bh=(h-p*2)*(d.value/max), y=h-p-bh;
+    return `<g><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${ww.toFixed(1)}" height="${bh.toFixed(1)}" rx="10" ry="10" fill="rgba(147,197,253,.55)" stroke="rgba(255,255,255,.12)"/>
+    <text x="${(x+ww/2).toFixed(1)}" y="${(y-6).toFixed(1)}" text-anchor="middle" font-size="12" fill="rgba(229,231,235,.92)">${d.value}</text>
+    <text x="${(x+ww/2).toFixed(1)}" y="${(h-10).toFixed(1)}" text-anchor="middle" font-size="11" fill="rgba(148,163,184,.92)">${esc(d.label).slice(0,10)}</text></g>`;}).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="220">${grid}${bars}</svg>`;
+}
+function svgDonut(parts){
+  const size=220,r=70,cx=size/2,cy=size/2,total=Math.max(1,parts.reduce((a,b)=>a+b.value,0));
+  let st=-Math.PI/2; const colors=["rgba(147,197,253,.75)","rgba(34,197,94,.70)","rgba(245,158,11,.70)"];
+  const arc=(a0,a1)=>{const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1),lg=(a1-a0)>Math.PI?1:0;
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${lg} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;};
+  const seg=parts.map((p,i)=>{const ang=(p.value/total)*Math.PI*2,a0=st,a1=st+ang;st=a1;
+    return `<path d="${arc(a0,a1)}" stroke="${colors[i%colors.length]}" stroke-width="22" fill="none" stroke-linecap="round"/>`;}).join("");
+  const legend=parts.map(p=>`<div class="row" style="justify-content:space-between;"><span class="muted" style="font-size:12.5px;">${esc(p.label)}</span><span class="mono">${p.value}</span></div>`).join("");
+  return `<div class="row" style="gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+    <svg viewBox="0 0 ${size} ${size}" width="220" height="220">
+      <circle cx="${cx}" cy="${cy}" r="${r}" stroke="rgba(255,255,255,.06)" stroke-width="22" fill="none"/>
+      ${seg}
+      <text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="12" fill="rgba(148,163,184,.95)">Total</text>
+      <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="22" font-weight="900" fill="rgba(229,231,235,.95)">${total}</text>
+    </svg>
+    <div style="flex:1;min-width:220px;display:grid;gap:8px;">${legend}</div>
+  </div>`;
+}
+
+/* Filtering + Export */
+function labelType(t){
+  return t==="prov_ingreso"?"Ingreso proveedor":
+         t==="prov_egreso"?"Egreso proveedor":
+         t==="tec_entrega"?"Entrega a técnico":
+         t==="tec_retorno_vacio"?"Retorno técnico (vacío)":
+         t;
+}
+function campLabel(v){return v? "Con campana" : "Sin campana";}
+
+function getDashFilters(){
+  const type = document.getElementById("dashType")?.value || "all";
+  const gas  = document.getElementById("dashGas")?.value || "all";
+  const cap  = (document.getElementById("dashCap")?.value || "").toLowerCase().trim();
+  const camp = document.getElementById("dashCamp")?.value || "all";
+  const q    = (document.getElementById("dashQ")?.value || "").toLowerCase().trim();
+  const from = document.getElementById("dashFrom")?.value || "";
+  const to   = document.getElementById("dashTo")?.value || "";
+  return {type, gas, cap, camp, q, from, to};
+}
+function resetDashFilters(){
+  const set=(id,val)=>{const el=document.getElementById(id); if(el) el.value=val;};
+  set("dashType","all"); set("dashGas","all"); set("dashCap",""); set("dashCamp","all"); set("dashQ",""); set("dashFrom",""); set("dashTo","");
+  renderAll(); toast("Filtros limpiados.");
+}
+function applyMovFilters(list, f){
+  let out=list.slice();
+  if(f.type!=="all") out=out.filter(m=>m.type===f.type);
+  if(f.gas!=="all") out=out.filter(m=>(m.gas||"")==f.gas);
+  if(f.cap) out=out.filter(m=>((m.cap||"").toLowerCase().includes(f.cap)) || ((findTank(m.tankId)?.cap||"").toLowerCase().includes(f.cap)));
+  if(f.camp==="yes") out=out.filter(m=>!!m.campana);
+  if(f.camp==="no") out=out.filter(m=>!m.campana);
+  if(f.from){
+    const minTs=new Date(f.from+"T00:00").getTime();
+    if(!isNaN(minTs)) out=out.filter(m=>m.ts>=minTs);
+  }
+  if(f.to){
+    const maxTs=new Date(f.to+"T23:59").getTime();
+    if(!isNaN(maxTs)) out=out.filter(m=>m.ts<=maxTs);
+  }
+  if(f.q){
+    out=out.filter(m=>{
+      const t=findTank(m.tankId)||{};
+      const hay=[m.tankId,m.gas,m.cap,m.guia,m.detail,m.from,m.to,m.recvBy,m.reqBy,m.note,t.cap,t.area,t.tech].filter(Boolean).join(" ").toLowerCase();
+      return hay.includes(f.q);
+    });
+  }
+  return out;
+}
+function exportMovsCSV(useDashFilters){
+  const list = movs.slice().sort((a,b)=>a.ts-b.ts);
+  const data = useDashFilters ? applyMovFilters(list, getDashFilters()) : list;
+  const headers = ["Fecha","Tipo","ID","Gas","Capacidad","Guia","Desde","Hacia","Area/Tecnico","Solicita","Recibe","Campana","Observacion"];
+  const rows = data.map(m=>{
+    const t=findTank(m.tankId)||{};
+    const areaTech = (m.type==="tec_entrega") ? ((m.to||"") + (m.recvBy?(" / "+m.recvBy):""))
+                  : (m.type==="tec_retorno_vacio") ? (m.from||"")
+                  : ((m.to||m.from||"") );
+    return [
+      fmtDT(m.ts),
+      labelType(m.type),
+      m.tankId||"",
+      m.gas||t.gas||"",
+      (m.cap||t.cap||""),
+      (m.guia||""),
+      (m.from||""),
+      (m.to||""),
+      areaTech,
+      (m.reqBy||""),
+      (m.recvBy||""),
+      campLabel(!!m.campana),
+      (m.note||"")
+    ];
+  });
+  const escCSV = (v)=>{
+    const s=String(v??"");
+    return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+  };
+  const csv = [headers.join(","), ...rows.map(r=>r.map(escCSV).join(","))].join("\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=(useDashFilters?"movimientos_filtrados_":"movimientos_")+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1200);
+}
+
+/* Render */
+function renderAll(){
+  fillAreaSelects(); renderAreas();
+
+  const full=tanks.filter(t=>t.state==="full");
+  const inuse=tanks.filter(t=>t.state==="inuse");
+  const empty=tanks.filter(t=>t.state==="empty");
+
+  document.getElementById("kTan").textContent=tanks.length;
+  document.getElementById("kMov").textContent=movs.length;
+  document.getElementById("kFull").textContent=full.length;
+  document.getElementById("kUse").textContent=inuse.length;
+  document.getElementById("kEmpty").textContent=empty.length;
+
+  const countByGas=(arr, gas)=>arr.filter(t=>t.gas===gas).length;
+  document.getElementById("kO2Full").textContent=countByGas(full,"Oxígeno");
+  document.getElementById("kAcFull").textContent=countByGas(full,"Acetileno");
+  document.getElementById("kArFull").textContent=countByGas(full,"Argón");
+
+  const group=(arr)=>{
+    const m={};
+    for(const t of arr){
+      const k=(t.gas||"—")+" · "+(t.cap||"—");
+      m[k]=(m[k]||0)+1;
+    }
+    return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+  };
+  const stockGroups=group(full);
+  document.getElementById("stockQuick").innerHTML=stockGroups.length
+    ? stockGroups.slice(0,10).map(([k,v])=>`<div class="badge info" style="display:flex;justify-content:space-between;width:100%;"><span>${esc(k)}</span><b class="mono">${v}</b></div>`).join("")
+    : `<div class="muted">Sin stock.</div>`;
+
+  const emptyGroups=group(empty);
+  document.getElementById("emptyQuick").innerHTML=emptyGroups.length
+    ? emptyGroups.slice(0,10).map(([k,v])=>`<div class="badge info" style="display:flex;justify-content:space-between;width:100%;"><span>${esc(k)}</span><b class="mono">${v}</b></div>`).join("")
+    : `<div class="muted">Sin vacíos.</div>`;
+
+  document.getElementById("chartEmptyGas").innerHTML=svgDonut([
+    {label:"Oxígeno",value:countByGas(empty,"Oxígeno")},
+    {label:"Acetileno",value:countByGas(empty,"Acetileno")},
+    {label:"Argón",value:countByGas(empty,"Argón")},
+  ]);
+
+  const byArea={}; for(const t of inuse){ const a=t.area||"—"; byArea[a]=(byArea[a]||0)+1; }
+  const areaData=Object.entries(byArea).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([label,value])=>({label,value}));
+  document.getElementById("chartAreas").innerHTML=areaData.length?svgBarChart(areaData):`<div class="muted">No hay tanques en uso.</div>`;
+
+  document.getElementById("emptyByCap").innerHTML = emptyGroups.length
+    ? `<div style="overflow:auto;"><table><thead><tr><th>Gas</th><th>Capacidad</th><th class="right">Cantidad</th></tr></thead><tbody>
+        ${emptyGroups.map(([k,v])=>{
+          const parts=k.split(" · ");
+          const gas=parts[0]||"—"; const cap=parts.slice(1).join(" · ")||"—";
+          return `<tr class="item"><td>${esc(gas)}</td><td>${esc(cap)}</td><td class="right mono"><b>${v}</b></td></tr>`;
+        }).join("")}
+      </tbody></table></div>`
+    : `<div class="muted">Aún no hay tanques vacíos.</div>`;
+
+  // Dashboard movements (filtered)
+  const dashF=getDashFilters();
+  const dashList=applyMovFilters(movs.slice().sort((a,b)=>b.ts-a.ts), dashF);
+  document.getElementById("dashHits").textContent=dashList.length;
+  const mini=dashList.slice(0,10);
+  const miniBody=document.getElementById("rowsMovMini");
+  miniBody.innerHTML=mini.length? "": `<tr class="item"><td colspan="8" class="muted">Sin movimientos con esos filtros.</td></tr>`;
+  for(const m of mini){
+    const cap = m.cap || "—";
+    miniBody.insertAdjacentHTML("beforeend",`<tr class="item">
+      <td class="mono">${fmtDT(m.ts)}</td>
+      <td><span class="pill">${labelType(m.type)}</span></td>
+      <td class="mono"><b>${esc(m.tankId)}</b><div class="muted" style="font-size:12px;">${esc(m.gas||"—")}</div></td>
+      <td>${esc(cap)}</td>
+      <td class="mono">${esc(m.guia||"—")}</td>
+      <td>${esc(m.detail||m.to||"—")}${m.note?`<div class="muted" style="font-size:12px;">${esc(m.note)}</div>`:""}</td>
+      <td>${campLabel(!!m.campana)}</td>
+      <td>${m.type==="prov_ingreso" ? `<button class="btn small info" onclick="startEditProvIngreso('${m.mid}')">Editar</button> <button class="btn small bad" onclick="deleteProvIngreso('${m.mid}')">Eliminar</button>` : "—"}</td>
+    </tr>`);
+  }
+  // Ingresos recientes (Proveedor) - lista para editar/eliminar
+  const inProvBody=document.getElementById("rowsInProv");
+  if(inProvBody){
+    const inList = movs.filter(x=>x.type==="prov_ingreso").slice().sort((a,b)=>b.ts-a.ts);
+    inProvBody.innerHTML = inList.length? "" : `<tr class="item"><td colspan="6" class="muted">Sin ingresos registrados.</td></tr>`;
+    for(const m of inList){
+      inProvBody.insertAdjacentHTML("beforeend",`<tr class="item">
+        <td class="mono">${fmtDT(m.ts)}</td>
+        <td class="mono"><b>${esc(m.tankId)}</b></td>
+        <td>${esc(m.gas||"—")}</td>
+        <td>${esc(m.cap||"—")}</td>
+        <td class="mono">${esc(m.guia||"—")}</td>
+        <td>
+          <button class="btn small info" onclick="startEditProvIngreso('${m.mid}')">Editar</button>
+          <button class="btn small bad" onclick="deleteProvIngreso('${m.mid}')">Eliminar</button>
+        </td>
+      </tr>`);
+    }
+  }
+
+
+
+  // Tanks list
+  const tf=document.getElementById("tanFilter")?.value||"all";
+  const tq=(document.getElementById("tanQ")?.value||"").toLowerCase();
+  let tlist=tanks.slice();
+  if(tf!=="all") tlist=tlist.filter(t=>t.state===tf);
+  if(tq){tlist=tlist.filter(t=>(t.id||"").toLowerCase().includes(tq)||(t.gas||"").toLowerCase().includes(tq)||(t.cap||"").toLowerCase().includes(tq)||(t.area||"").toLowerCase().includes(tq)||(t.tech||"").toLowerCase().includes(tq));}
+  tlist.sort((a,b)=>a.id.localeCompare(b.id));
+  const tr=document.getElementById("rowsTan");
+  tr.innerHTML=tlist.length?"":`<tr class="item"><td colspan="8" class="muted">No hay tanques.</td></tr>`;
+  for(const t of tlist){
+    const camp=t.campanaPresent ? "Sí" : "No";
+    const who = t.state==="inuse" ? `${t.area||"—"} / ${t.tech||"—"}` : "—";
+    tr.insertAdjacentHTML("beforeend",`<tr class="item">
+      <td class="mono"><b>${esc(t.id)}</b></td>
+      <td>${esc(t.gas||"—")}</td>
+      <td>${esc(t.cap||"—")}</td>
+      <td><span class="pill">${camp}</span></td>
+      <td>${tankStateLabel(t.state)}</td>
+      <td>${esc(who)}</td>
+      <td class="right">
+        <button class="btn small" onclick="jumpEntrega('${esc(t.id)}')">A técnico</button>
+        <button class="btn small" onclick="jumpRetorno('${esc(t.id)}')">Retorno</button>
+        <button class="btn small" onclick="jumpEgresoProv('${esc(t.id)}')">A proveedor</button>
+      </td>
+    </tr>`);
+  }
+
+  document.getElementById("statusBadge").textContent=`Stock: ${full.length} · En uso: ${inuse.length} · Vacíos: ${empty.length} · Total: ${tanks.length}`;
+}
+
+/* Quick jump */
+function jumpEntrega(id){ showView('tec'); document.getElementById("tecOutId").value=id; }
+function jumpRetorno(id){ showView('tec'); document.getElementById("tecInId").value=id; }
+function jumpEgresoProv(id){ showView('outprov'); document.getElementById("outId").value=id; }
+
+/* Backup JSON */
+function backup(){
+  const payload={version:5,exportedAt:new Date().toISOString(),cfg,tanks,movs};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download="tanques_backup_"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1200);
+}
+function importFile(ev){
+  const file=ev.target.files?.[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const p=JSON.parse(r.result);
+      if(!p||!p.tanks||!p.movs) throw new Error("Formato inválido");
+      if(!confirm("¿Importar y reemplazar lo actual?")) return;
+      cfg=p.cfg||{areas:[...DEFAULT_AREAS]}; tanks=p.tanks||[]; movs=p.movs||[];
+      ensureCfg(); saveJSON(STORE_TANKS,tanks); saveJSON(STORE_MOVS,movs);
+      toast("Importado ✅"); renderAll();
+    }catch(e){alert("No se pudo importar: "+e.message);}
+  };
+  r.readAsText(file); ev.target.value="";
+}
+function confirmClearAll(){
+  if(!confirm("¿Borrar TODO?")) return;
+  localStorage.removeItem(STORE_CFG); localStorage.removeItem(STORE_TANKS); localStorage.removeItem(STORE_MOVS);
+  cfg={areas:[...DEFAULT_AREAS]}; tanks=[]; movs=[]; ensureCfg(); renderAll(); toast("Borrado.");
+}
+
+/* ===== QR Scanner (iPhone friendly) ===== */
+let scanTargetId="inId", stream=null, scanning=false, detector=null, zxingReader=null, zxingLoaded=false;
+let lastScanText="", lastScanAt=0;
+const modalBack=document.getElementById("modalBack");
+modalBack.addEventListener("click",(e)=>{ if(e.target===modalBack) closeScan(); }, {passive:true});
+
+function scannerCompat(){
+  const ok=("BarcodeDetector" in window);
+  document.getElementById("scanCompat").textContent = ok ? "Scanner: BarcodeDetector" : "Scanner: ZXing (fallback)";
+  return ok;
+}
+scannerCompat();
+
+function clearScanTarget(){
+  const t=document.getElementById(scanTargetId);
+  if(t) t.value="";
+  document.getElementById("scanOut").textContent="—";
+  lastScanText=""; lastScanAt=0;
+  toast("Listo para otro escaneo.");
+}
+function openScanInto(ev,targetId){
+  if(ev && ev.stopPropagation) ev.stopPropagation();
+  stopScan(true);
+  scanTargetId=targetId;
+  lastScanText=""; lastScanAt=0;
+  document.getElementById("scanOut").textContent="—";
+  setTimeout(()=>{ modalBack.style.display="flex"; }, 0);
+}
+function closeScan(){ stopScan(true); modalBack.style.display="none"; }
+
+async function loadZXing(){
+  if(zxingLoaded) return true;
+  return new Promise((resolve)=>{
+    const s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+    s.onload=()=>{ zxingLoaded=true; resolve(true); };
+    s.onerror=()=>resolve(false);
+    document.head.appendChild(s);
+  });
+}
+async function startScan(){
+  if(scanning) return;
+  if(modalBack.style.display!=="flex") modalBack.style.display="flex";
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  }catch{
+    toast("Permiso de cámara denegado o no disponible.");
+    return;
+  }
+  const video=document.getElementById("video");
+  video.srcObject=stream;
+  scanning=true;
+
+  if("BarcodeDetector" in window){
+    try{ detector=new BarcodeDetector({formats:["qr_code"]}); }catch{ detector=null; }
+    if(detector){ toast("Escaneando..."); scanLoopBarcode(); return; }
+  }
+  const ok=await loadZXing();
+  if(!ok){ toast("No se pudo cargar ZXing (revisa internet)."); stopScan(true); return; }
+  try{
+    zxingReader=new ZXing.BrowserQRCodeReader();
+    toast("Escaneando (ZXing)...");
+    zxingReader.decodeFromVideoElementContinuously(video,(result,err)=>{
+      if(!scanning) return;
+      if(result && result.text){
+        const raw=String(result.text).trim();
+        if(raw) setScanResult(raw);
+      }
+    });
+  }catch{
+    toast("ZXing falló.");
+    stopScan(true);
+  }
+}
+function stopScan(hard=false){
+  scanning=false; detector=null;
+  try{ if(zxingReader && zxingReader.reset) zxingReader.reset(); }catch{}
+  zxingReader=null;
+  const video=document.getElementById("video");
+  try{ video.pause(); }catch{}
+  video.srcObject=null;
+  if(stream){
+    try{ for(const tr of stream.getTracks()) tr.stop(); }catch{}
+    stream=null;
+  }
+}
+async function scanLoopBarcode(){
+  if(!scanning || !detector) return;
+  const video=document.getElementById("video");
+  try{
+    const codes=await detector.detect(video);
+    if(codes && codes.length){
+      const raw=(codes[0].rawValue||"").trim();
+      if(raw){ setScanResult(raw); return; }
+    }
+  }catch{}
+  requestAnimationFrame(scanLoopBarcode);
+}
+function setScanResult(raw){
+  const now=Date.now();
+  if(raw===lastScanText && (now-lastScanAt)<1200) return;
+  lastScanText=raw; lastScanAt=now;
+  document.getElementById("scanOut").textContent=raw;
+  const t=document.getElementById(scanTargetId); if(t) t.value=raw;
+  toast("QR leído ✅ (presiona Limpiar para otro)");
+}
+
+/* Init */
+function init(){
+  fillAreaSelects();
+  syncCapUnit('inGas','inCapUnitPill','inCapVal');
+  renderAll();
+}
+init();
+
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }</script></body></html>
